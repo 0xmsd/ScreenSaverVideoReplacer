@@ -45,3 +45,7 @@ For public distribution, set a unique bundle ID, select your Apple Developer tea
 ## Testing
 
 Run `./test.sh` for isolated tests. Run `./test.sh --scan` for a read-only check on a Mac with downloaded Aerials. See [the test plan](TESTING.md) for coverage and manual checks.
+
+## License
+
+[MIT](LICENSE). Apple video assets are not included.
