@@ -30,7 +30,9 @@ struct Checks {
       to: strings.appending(path: "Localizable.nocache.strings"))
     let dest = dir.appending(path: id + ".mov")
     let other = dir.appending(path: protected + ".mov")
-    let input = root.appending(path: "O'Brien $test.mov")
+    let downloads = root.appending(path: "user/Downloads")
+    try files.createDirectory(at: downloads, withIntermediateDirectories: true)
+    let input = downloads.appending(path: "O'Brien $test.mov")
     try Data("previous customization".utf8).write(to: dest)
     try Data("protected".utf8).write(to: other)
     try Data("new clip".utf8).write(to: input)
@@ -62,11 +64,30 @@ struct Checks {
       p.waitUntilExit()
       precondition((p.terminationStatus == 0) == ok)
     }
-    try install(input, original, "bad", false)
-    try install(input, original, new, true)
-    try install(input, original, new, false)
+    let job = Transaction(scene: target, source: input, hash: new)
+    var temporary: URL?
+    try job.withStagedMovie(in: root) { staged in
+      temporary = staged
+      precondition(!staged.path.contains("/Downloads/"))
+      // Simulate the installer losing access to the original after selection.
+      try files.moveItem(at: input, to: root.appending(path: "moved.mov"))
+      try install(staged, original, "bad", false)
+      try install(staged, original, new, true)
+      try install(staged, original, new, false)
+    }
+    precondition(!files.fileExists(atPath: temporary!.deletingLastPathComponent().path))
+    do {
+      try Transaction(scene: target, source: original.url, hash: new).withStagedMovie(in: root) {
+        _ in
+        preconditionFailure("Accepted an invalid checksum")
+      }
+      preconditionFailure("Expected staging to fail")
+    } catch is Failure {}
+
     let current = try vault.save(target, expected: new)
-    try install(original.url, current, old, true)
+    try Transaction(scene: target, source: original.url, hash: old).withStagedMovie(in: root) {
+      try install($0, current, old, true)
+    }
     let restored = try digest(dest)
     let saved = try vault.list()
     let untouched = try Data(contentsOf: other)
@@ -76,6 +97,7 @@ struct Checks {
     let unsafe = try Catalog.scan(root)
     precondition(unsafe.allSatisfy { $0.blocked != nil })
     print(
-      "PASS — catalog, protection, backup, mismatch, replacement, stale target, restore, symlink")
+      "PASS — Downloads staging, cleanup, catalog, protection, backup, mismatch, replacement, stale target, restore, symlink"
+    )
   }
 }

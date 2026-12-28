@@ -5,7 +5,7 @@ Use a disposable Sonoma test Mac or VM for administrator and playback tests. Tak
 ## Automated
 
 - Run `./build.sh` and check both architectures and local signature.
-- Run `./test.sh`. It builds a synthetic catalog under build/, checks localized protection, saves and verifies two backup generations, rejects mismatched hashes and stale targets, replaces and restores one fixture, and rejects a symlink. It runs the installation script with a fixture path, local ownership and unprivileged reads. It never requests elevation.
+- Run `./test.sh`. It simulates a Downloads file becoming unavailable after staging, checks temporary cleanup and rejects an incorrect checksum. It builds a synthetic catalog under build/, checks localized protection, saves and verifies two backup generations, rejects mismatched hashes and stale targets, replaces and restores one fixture, and rejects a symlink. It runs the installation script with a fixture path, local ownership and unprivileged reads. It never requests elevation.
 - Run `./test.sh --scan` to print the local catalog summary and decode one thumbnail without writing to the catalog.
 
 ## Manual

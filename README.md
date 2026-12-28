@@ -31,7 +31,7 @@ Each folder contains a movie named by SHA-256 and a scene.json record. Use **Sho
 
 - Reads entries.json and English/German TVIdleScreenStrings under /Library/Application Support/com.apple.idleassetsd/Customer. Resolves UUIDs at runtime. The localized scene name can differ from the accessibility label.
 - Supports writes only to recognized single-link, regular, unflagged root-owned 0644 movies in the Sonoma 4KSDR240FPS directory. Protects Temblor Range by name. Small files, quarantined files and previous backups trigger customization warnings. No heuristic can identify every prior edit.
-- Uses AppleScript administrator authorization for a single fixed operation with individually quoted parameters. No persistent helper or SIP changes. Input and backup data are read under the requesting user's identity. Managed Macs and privacy controls may deny access.
+- Uses AppleScript administrator authorization for a single fixed operation with individually quoted parameters. No persistent helper or SIP changes. The app prepares a private temporary copy and verifies its checksum before authorization. The installer reads that copy and the backup under the requesting user's identity, so it never needs to reopen the picked file in Downloads. Allow space for both staging and backup. Managed Macs and privacy controls may deny access.
 - Rechecks the target, hashes the backup and staged file, copies permissions and metadata with cp -p, and renames on the same volume. A temporary hard link allows rollback on an immediate checksum mismatch. The app checks the result independently. Backups protect against later changes and interruption. Avoid concurrent changes.
 
 ## Build and run

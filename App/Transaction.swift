@@ -56,15 +56,50 @@ struct Transaction {
     }
     let old = try digest(scene.url)
     guard old != hash else { throw Failure("This video is already installed.") }
-    let backup = try Vault().save(scene, expected: old)
-    guard try digest(source) == hash else { throw Failure("The input changed. Choose it again.") }
-    let arguments = [
-      scene.url.lastPathComponent, source.path, old, hash, String(getuid()), backup.url.path,
-    ]
-    try Self.authorize(arguments)
+    try withStagedMovie { staged in
+      let backup = try Vault().save(scene, expected: old)
+      let arguments = [
+        scene.url.lastPathComponent, staged.path, old, hash, String(getuid()), backup.url.path,
+      ]
+      try Self.authorize(arguments)
+    }
     guard try digest(scene.url) == hash else {
       throw Failure("Could not verify the installed file. Check Backups before continuing.")
     }
+  }
+
+  // The app has access to the picked file. A separate authorization process may
+  // be unable to reopen it in Downloads, Desktop or Documents.
+  func withStagedMovie(in base: URL = files.temporaryDirectory, perform: (URL) throws -> Void)
+    throws
+  {
+    let folder = base.appending(path: "svr-" + UUID().uuidString)
+    try files.createDirectory(
+      at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+    defer { try? files.removeItem(at: folder) }
+    let movie = folder.appending(path: "input.mov")
+    do {
+      // Write bytes only. Do not copy source links, ACLs or extended attributes.
+      let input = try FileHandle(forReadingFrom: source)
+      defer { try? input.close() }
+      guard
+        files.createFile(atPath: movie.path, contents: nil, attributes: [.posixPermissions: 0o600])
+      else { throw Failure("Could not create a temporary movie.") }
+      let output = try FileHandle(forWritingTo: movie)
+      defer { try? output.close() }
+      while let chunk = try input.read(upToCount: 1_048_576), !chunk.isEmpty {
+        try output.write(contentsOf: chunk)
+      }
+      try output.synchronize()
+    } catch {
+      throw Failure(
+        "Could not prepare the movie. Check free space and select the file again. No scene was changed.\n"
+          + error.localizedDescription)
+    }
+    guard try digest(movie) == hash else {
+      throw Failure("The video changed or the backup is damaged. No scene was changed.")
+    }
+    try perform(movie)
   }
 
   // Only the fixed program runs as administrator. AppleScript quotes each argument separately.
@@ -90,6 +125,11 @@ struct Transaction {
       if message.contains("-128") {
         throw Failure("Authorization canceled. Your backup is available.")
       }
+      if message.contains("SVR_READ_FAILED") {
+        throw Failure(
+          "Could not read the temporary movie or backup. No scene was changed. Your backup is available."
+        )
+      }
       throw Failure("Installation could not be confirmed. Check Backups.\n" + message)
     }
   }
@@ -109,14 +149,17 @@ struct Transaction {
     }
     sha() { /usr/bin/openssl dgst -sha256 -r | cut -d' ' -f1; }
     uid=$5
-    read_user() { /usr/bin/sudo -u "#$uid" -- /bin/cat "$1"; }
+    read_user() {
+        /usr/bin/sudo -u "#$uid" -- /bin/cat "$1" || { echo SVR_READ_FAILED >&2; return 1; }
+    }
     check
     work=$(mktemp -d "$dir/.svr.XXXXXXXX")
     trap 'rm -f "$work/new" "$work/old"; rmdir "$work"' EXIT
     cp -p "$dest" "$work/new"
-    read_user "$2" > "$work/new"
+    read_user "$2" > "$work/new" || exit 1
     [[ $(sha < "$work/new") == "$4" ]] || exit 1
-    [[ $(read_user "$6" | sha) == "$3" ]] || exit 1
+    saved=$(read_user "$6" | sha) || exit 1
+    [[ $saved == "$3" ]] || exit 1
     check
     ln "$dest" "$work/old"
     [[ $(sha < "$work/old") == "$3" && "$dest" -ef "$work/old" ]] || exit 1
