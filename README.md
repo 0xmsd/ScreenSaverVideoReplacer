@@ -4,10 +4,6 @@ Unlike other products on the market, this app doesn’t run in the background. I
 
 **[Download v0.1.2 Beta](https://github.com/0xmsd/ScreenSaverVideoReplacer/releases/download/v0.1.2-beta/ScreenSaverVideoReplacer.zip)** · macOS 14+ · Intel & Apple silicon
 
-## Demo
-
-[Watch the full demo (MP4, 28 seconds)](https://github.com/0xmsd/ScreenSaverVideoReplacer/raw/refs/heads/main/docs/demo.mp4)
-
 ## Try it
 
 ![ScreenSaver Video Replacer showing the video drop area and installed screen savers](docs/main-window.png)
