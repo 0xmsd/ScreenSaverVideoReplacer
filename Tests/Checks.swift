@@ -12,8 +12,8 @@ struct Checks {
       if let url = scenes.first?.url { print(try await Movie.frame(url).width, "preview width") }
       return
     }
+    // Use the physical working directory to match the installer's cd -P check.
     let root = URL(fileURLWithPath: files.currentDirectoryPath).appending(path: "build/\(UUID())")
-      .resolvingSymlinksInPath()
     defer { try? files.removeItem(at: root) }
     let dir = root.appending(path: "4KSDR240FPS")
     let strings = root.appending(path: "TVIdleScreenStrings.bundle/en.lproj")
@@ -36,6 +36,7 @@ struct Checks {
     try Data("previous customization".utf8).write(to: dest)
     try Data("protected".utf8).write(to: other)
     try Data("new clip".utf8).write(to: input)
+    try files.createSymbolicLink(at: root.appending(path: "alias"), withDestinationURL: dir)
     let scenes = try Catalog.scan(root)
     precondition(scenes.count == 2 && scenes.first?.blocked == "Protected scene")
     let target = scenes.last!
@@ -44,13 +45,16 @@ struct Checks {
     let old = try digest(dest)
     let new = try digest(input)
     let original = try vault.save(target, expected: old)
+    // Files can inherit a different group from the temporary directory.
+    var fixture = stat()
+    precondition(lstat(dest.path, &fixture) == 0)
     let script = Transaction.program
       .replacingOccurrences(
         of: customer.appending(path: "4KSDR240FPS").path,
         with: dir.path.replacingOccurrences(of: "'", with: "'\\''")
       )
       .replacingOccurrences(of: "0:755", with: "\(getuid()):755")
-      .replacingOccurrences(of: "0:0:644", with: "\(getuid()):\(getgid()):644")
+      .replacingOccurrences(of: "0:0:644", with: "\(getuid()):\(fixture.st_gid):644")
       .replacingOccurrences(of: "/usr/bin/sudo -u \"#$uid\" -- ", with: "")
     precondition(!script.contains(customer.path) && !script.contains("sudo"))
     func install(_ source: URL, _ before: Backup, _ hash: String, _ ok: Bool) throws {

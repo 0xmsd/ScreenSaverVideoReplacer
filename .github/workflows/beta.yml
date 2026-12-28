@@ -1,0 +1,36 @@
+name: Build and publish macOS beta
+on:
+  push:
+    branches: [main]
+    paths: ['docs/v0.1.2-beta.md']
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == '0xmsd/ScreenSaverVideoReplacer' && startsWith(github.event.head_commit.message, 'Publish v0.1.2 Beta')
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run isolated tests
+        run: ./test.sh
+      - name: Build and verify universal archive
+        run: |
+          ./build.sh
+          cd build
+          app="ScreenSaver Video Replacer.app"
+          unzip -tq ScreenSaverVideoReplacer.zip
+          ditto -x -k ScreenSaverVideoReplacer.zip verified
+          codesign --verify --strict --all-architectures "verified/$app"
+          lipo "verified/$app/Contents/MacOS/ScreenSaver Video Replacer" -verify_arch arm64 x86_64
+          test "$(plutil -extract CFBundleShortVersionString raw "verified/$app/Contents/Info.plist")" = 0.1.2
+          shasum -a 256 ScreenSaverVideoReplacer.zip > SHA256SUMS.txt
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.2-beta --target "$GITHUB_SHA" --prerelease \
+            --title "v0.1.2 Beta" --notes-file docs/v0.1.2-beta.md \
+            build/ScreenSaverVideoReplacer.zip build/SHA256SUMS.txt

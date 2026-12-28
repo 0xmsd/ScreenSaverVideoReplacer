@@ -54,8 +54,9 @@ struct Catalog: Decodable {
     let entries = Dictionary(grouping: catalog.assets, by: { $0.id.uppercased() })
     var result = [SceneFile]()
     for dir in try files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) {
-      guard (try? dir.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
-        dir.path == dir.resolvingSymlinksInPath().path
+      // Foundation may spell /private/tmp as /tmp. Check the directory entry itself.
+      var directory = stat()
+      guard lstat(dir.path, &directory) == 0, directory.st_mode & S_IFMT == S_IFDIR
       else { continue }
       for url in try files.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
       where url.pathExtension.lowercased() == "mov" {

@@ -2,7 +2,15 @@
 
 A native SwiftUI utility for choosing one downloaded Apple Aerial scene and replacing its video with a local QuickTime movie. Built for macOS Sonoma 14 and later. No account, external encoder, or network access required.
 
-**Early release.** The app changes a shared Apple-managed file. All users and wallpapers using that scene can be affected. macOS may replace or remove downloaded assets. The Sonoma catalog layout and scene playback can change across OS releases.
+**[Download v0.1.2 Beta for macOS](https://github.com/0xmsd/ScreenSaverVideoReplacer/releases/download/v0.1.2-beta/ScreenSaverVideoReplacer.zip)** · [Release notes and checksum](https://github.com/0xmsd/ScreenSaverVideoReplacer/releases/tag/v0.1.2-beta)
+
+Apple silicon and Intel · macOS 14+ · English interface
+
+Unzip the download and move **ScreenSaver Video Replacer** to Applications. The beta is ad hoc signed and has no Apple notarization. Gatekeeper may block it. You can also [build it locally with Xcode](#build-and-run).
+
+![ScreenSaver Video Replacer showing the video drop area and installed Apple Aerial previews](docs/main-window.png)
+
+**Before you replace a scene.** The app changes a shared Apple-managed file. All users and wallpapers using that scene can be affected. macOS may replace or remove downloaded assets. The Sonoma catalog layout and scene playback can change across OS releases.
 
 ## Use
 
@@ -50,4 +58,4 @@ Run `./test.sh` for isolated tests. Run `./test.sh --scan` for a read-only check
 
 ## License
 
-[MIT](LICENSE). Apple video assets are not included.
+[MIT](LICENSE). The app and source distribution do not include Apple video files.
