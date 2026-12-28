@@ -17,3 +17,5 @@ Use a disposable Sonoma test Mac or VM for administrator and playback tests. Tak
 5. Select the displayed scene and preview it. Switch away and back if playback is cached. Check that the app never claims automatic activation.
 6. Restore the first backup and compare its hash with the initial target. Restore the second backup to undo the restore. Corrupt a test backup and verify that restoration fails before replacement.
 7. For release builds, check Gatekeeper and notarization on a clean Mac. Repeat playback on each supported macOS version before advertising compatibility.
+
+8. Create two test backups. Cancel the trash prompt and confirm both remain. Move one backup to Trash and verify the installed file and remaining backup. Check the last-backup warning, cancel, then use Finder’s Put Back and scan again.

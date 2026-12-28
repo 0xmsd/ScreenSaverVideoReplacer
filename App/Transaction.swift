@@ -28,6 +28,34 @@ struct Vault {
     }.sorted { $0.date > $1.date }
   }
 
+  func trash(
+    _ backup: Backup,
+    move: (URL) throws -> Void = {
+      try files.trashItem(at: $0, resultingItemURL: nil)
+    }
+  ) throws {
+    let folder = backup.url.deletingLastPathComponent()
+    guard
+      try list().contains(where: {
+        $0.id == backup.id && $0.key == backup.key && $0.date == backup.date
+      })
+    else {
+      throw Failure("This backup changed. Scan again before moving it to Trash.")
+    }
+    let contents = try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    let allowed = [backup.url.lastPathComponent, "scene.json", ".DS_Store"]
+    guard
+      try contents.allSatisfy({
+        let info = try $0.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        return allowed.contains($0.lastPathComponent) && info.isRegularFile == true
+          && info.isSymbolicLink == false
+      })
+    else {
+      throw Failure("This folder contains unexpected items. Review it in Finder first.")
+    }
+    try move(folder)
+  }
+
   func save(_ target: SceneFile, expected: String) throws -> Backup {
     let folder = root.appending(path: UUID().uuidString)
     try files.createDirectory(

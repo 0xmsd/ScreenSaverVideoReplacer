@@ -27,6 +27,7 @@ struct Workspace: View {
   @State private var busy = ""
   @State private var message = ""
   @State private var plan: Plan?
+  @State private var pendingTrash: Backup?
   @State private var completed: SceneFile?
   private var filtered: [SceneFile] {
     scenes.filter {
@@ -204,7 +205,25 @@ struct Workspace: View {
         } else {
           Text(scene?.blocked ?? "Missing target")
         }
-      }.padding(.vertical, 6)
+        Button("Move to Trash…", systemImage: "trash", role: .destructive) {
+          pendingTrash = backup
+        }.labelStyle(.iconOnly).help("Move this backup to Trash")
+      }.buttonStyle(.borderless).padding(.vertical, 6)
+    }.alert(
+      "Move this backup to Trash?",
+      isPresented: Binding(
+        get: { pendingTrash != nil }, set: { if !$0 { pendingTrash = nil } }
+      ), presenting: pendingTrash
+    ) { backup in
+      Button("Cancel", role: .cancel) {}
+      Button("Move to Trash", role: .destructive) {
+        do {
+          try Vault().trash(backup)
+          backups.removeAll { $0.id == backup.id }
+        } catch { message = error.localizedDescription }
+      }
+    } message: { backup in
+      Text(trashDetails(backup))
     }.overlay {
       if backups.isEmpty {
         ContentUnavailableView(
@@ -212,6 +231,21 @@ struct Workspace: View {
           description: Text("Saved videos will appear here after your first change."))
       }
     }
+  }
+
+  private func trashDetails(_ backup: Backup) -> String {
+    let name = scenes.first { $0.key == backup.key }?.name ?? backup.key
+    let others = backups.filter { $0.key == backup.key && $0.id != backup.id }
+    let note: String
+    if others.isEmpty {
+      note = "This is the last backup for this scene."
+    } else if others.contains(where: { $0.hash == backup.hash }) {
+      note = "Another backup has the same recorded checksum."
+    } else {
+      note = "This is the only backup of this version."
+    }
+    return
+      "\(name) · \(backup.date.formatted(date: .abbreviated, time: .standard))\n\n\(note) The installed video will stay unchanged."
   }
 
   private var footer: some View {

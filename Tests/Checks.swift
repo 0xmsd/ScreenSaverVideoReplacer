@@ -92,12 +92,29 @@ struct Checks {
     let saved = try vault.list()
     let untouched = try Data(contentsOf: other)
     precondition(restored == old && saved.count == 2 && untouched == Data("protected".utf8))
+    let chosen = saved.first { $0.hash == old }!
+    let folder = chosen.url.deletingLastPathComponent()
+    let extra = folder.appending(path: "personal.txt")
+    try Data("keep".utf8).write(to: extra)
+    do {
+      try vault.trash(chosen) { _ in preconditionFailure("Moved unrelated files") }
+      preconditionFailure("Expected rejection")
+    } catch is Failure {}
+    try files.removeItem(at: extra)
+    let trash = root.appending(path: "MockTrash")
+    try vault.trash(chosen) { try files.moveItem(at: $0, to: trash) }
+    let remaining = try vault.list()
+    let installed = try digest(dest)
+    precondition(remaining.count == 1 && remaining.first?.hash == new && installed == old)
+    try files.moveItem(at: trash, to: folder)
+    let recovered = try vault.list()
+    precondition(recovered.count == 2 && recovered.contains { $0.id == chosen.id })
     try files.removeItem(at: dest)
     try files.createSymbolicLink(at: dest, withDestinationURL: other)
     let unsafe = try Catalog.scan(root)
     precondition(unsafe.allSatisfy { $0.blocked != nil })
     print(
-      "PASS — Downloads staging, cleanup, catalog, protection, backup, mismatch, replacement, stale target, restore, symlink"
+      "PASS — selective trash and recovery, Downloads staging, cleanup, catalog, protection, backup, mismatch, replacement, stale target, restore, symlink"
     )
   }
 }

@@ -25,6 +25,8 @@ Use a QuickTime MOV with the QuickTime major brand and a playable H.264 or HEVC 
 ~/Library/Application Support/ScreenSaver Video Replacer/Backups/
 ```
 
+To remove one version, click its trash icon in **Backups**, check the scene and timestamp, then choose **Move to Trash**. This moves the complete backup folder and leaves the installed scene untouched. Before emptying Trash, you can use Finder’s **Put Back** on the folder and click **Scan again**.
+
 Each folder contains a movie named by SHA-256 and a scene.json record. Use **Show in Finder** to export a copy. Keep both files together. If a target is missing, locked or no longer recognized, automatic restore is disabled. Save a separate copy before downloading the same scene again. Canceled operations may leave a valid backup.
 
 ### Write safeguards
