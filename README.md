@@ -8,8 +8,6 @@ Unlike other products on the market, this app doesn’t run in the background. I
 
 [Watch the full demo (MP4, 28 seconds)](https://github.com/0xmsd/ScreenSaverVideoReplacer/raw/refs/heads/main/docs/demo.mp4)
 
-> **Warning** · May cause procrastination. Once the second video in the demo starts, I can’t bring myself to move the mouse.
-
 ## Try it
 
 ![ScreenSaver Video Replacer showing the video drop area and installed screen savers](docs/main-window.png)
